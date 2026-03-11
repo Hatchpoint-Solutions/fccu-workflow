@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FCCU Startup Workflow Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="/css/styles.css" rel="stylesheet" />
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-dark bg-dark px-3">
+  <a class="navbar-brand mb-0 d-flex align-items-center gap-2" href="#">
+    <img src="https://hatchpoint.ai/wp-content/uploads/2025/11/HatchPoint-Logo-01-1-1-300x58.png" alt="Hatchpoint" style="height:26px;width:auto;" />
+    <span class="h1 mb-0" style="font-size:1.1rem;">FCCU Startup Workflow</span>
+  </a>
+  <div class="d-flex align-items-center gap-3">
+    <span id="workflowBadge" class="badge bg-secondary">Not Started</span>
+    <button class="btn btn-sm btn-outline-light" id="btnReset" title="Reset workflow">
+      <i class="bi bi-arrow-counterclockwise"></i> Reset
+    </button>
+  </div>
+</nav>
+
+<!-- Contribution Margin Banner (always visible) -->
+<div id="marginBanner" class="margin-banner">
+  <div class="container-fluid">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div class="margin-title-section">
+        <i class="bi bi-graph-up-arrow"></i>
+        <span>Contribution Margin</span>
+      </div>
+      <div class="margin-metrics d-flex gap-3">
+        <div class="margin-metric">
+          <div class="margin-metric-label">Benchmark</div>
+          <div class="margin-metric-value" id="metricBenchmark">$--/bbl</div>
+        </div>
+        <div class="margin-metric">
+          <div class="margin-metric-label">Current</div>
+          <div class="margin-metric-value" id="metricCurrent">$--/bbl</div>
+        </div>
+        <div class="margin-metric">
+          <div class="margin-metric-label">Loss</div>
+          <div class="margin-metric-value" id="metricLoss">$0.00</div>
+        </div>
+      </div>
+      <div class="margin-gauge-wrapper flex-grow-1">
+        <div class="margin-gauge">
+          <div class="margin-gauge-fill" id="marginGaugeFill" style="width:100%"></div>
+        </div>
+      </div>
+      <div class="margin-health" id="marginHealth">
+        <span class="margin-health-pct" id="marginHealthPct">100%</span>
+        <span class="margin-health-status" id="marginHealthStatus">Healthy</span>
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-outline-light" id="btnSetBenchmark" title="Set Benchmark Margin">
+          <i class="bi bi-sliders"></i> Benchmark
+        </button>
+        <button class="btn btn-sm btn-outline-danger" id="btnSimulateUpset" title="Simulate FCCU Upset">
+          <i class="bi bi-lightning-fill"></i> Simulate Upset
+        </button>
+        <button class="btn btn-sm btn-outline-warning" id="btnEscalationConfig" title="Configure Escalation Timers">
+          <i class="bi bi-stopwatch"></i> Escalation
+        </button>
+      </div>
+
+      <!-- Weather Widget -->
+      <div class="weather-widget ms-auto" id="weatherWidget">
+        <div class="weather-current" id="weatherToggle" title="Click for forecast">
+          <div class="weather-icon" id="weatherIcon">
+            <i class="bi bi-cloud"></i>
+          </div>
+          <div class="weather-info">
+            <div class="weather-temp" id="weatherTemp">--°F</div>
+            <div class="weather-location" id="weatherLocation">Loading...</div>
+          </div>
+          <div class="weather-details-mini">
+            <span id="weatherCondition">--</span>
+          </div>
+          <i class="bi bi-chevron-down weather-chevron" id="weatherChevron"></i>
+        </div>
+        <div class="weather-dropdown" id="weatherDropdown">
+          <div class="weather-dropdown-header">
+            <i class="bi bi-calendar3 me-1"></i> 7-Day Forecast
+            <span class="weather-dropdown-location" id="forecastLocation"></span>
+          </div>
+          <div class="weather-forecast" id="weatherForecast">
+            <div class="text-center py-3 text-muted small">Loading forecast...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container-fluid p-3">
+
+  <!-- Gantt Chart -->
+  <div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+      <strong><i class="bi bi-bar-chart-steps me-1"></i> Gantt Chart – Phase &amp; Step Progress</strong>
+      <button class="gantt-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#ganttCollapse" aria-expanded="true">
+        <i class="bi bi-chevron-up" id="ganttChevron"></i>
+      </button>
+    </div>
+    <div class="collapse show" id="ganttCollapse">
+      <div class="card-body p-2" id="ganttChart"></div>
+    </div>
+  </div>
+
+  <!-- Phase progress bar -->
+  <div class="card mb-3">
+    <div class="card-body p-3">
+      <div id="phaseBar" class="d-flex justify-content-between align-items-center gap-2 flex-wrap"></div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+
+    <!-- Left column: Steps for current phase -->
+    <div class="col-lg-5">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <strong id="currentPhaseTitle">Steps</strong>
+          <button class="btn btn-sm btn-success d-none" id="btnStart">
+            <i class="bi bi-play-fill"></i> Start Workflow
+          </button>
+        </div>
+        <div class="card-body overflow-auto" style="max-height:65vh" id="stepsPanel"></div>
+      </div>
+    </div>
+
+    <!-- Center column: Current step detail -->
+    <div class="col-lg-4">
+      <div class="card h-100">
+        <div class="card-header"><strong>Current Step Detail</strong></div>
+        <div class="card-body overflow-auto" style="max-height:65vh" id="stepDetail">
+          <p class="text-muted">Start the workflow or select a step to view details.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right column: Alarm panel -->
+    <div class="col-lg-3">
+      <div class="card h-100 border-danger">
+        <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+          <strong><i class="bi bi-exclamation-triangle-fill me-1"></i> Alarms</strong>
+          <span class="badge bg-light text-danger" id="alarmCount">0</span>
+        </div>
+        <div class="card-body overflow-auto p-2" style="max-height:65vh" id="alarmPanel">
+          <p class="text-muted small px-2">No alarms.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Issue Report Modal -->
+<div class="modal fade" id="issueModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-warning text-dark">
+        <h5 class="modal-title"><i class="bi bi-exclamation-diamond me-1"></i> Report Issue / Trigger Known Rule</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <ul class="nav nav-tabs mb-3" id="issueTabs">
+          <li class="nav-item">
+            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabKnown">Known Issues</button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabCustom">Custom Report</button>
+          </li>
+        </ul>
+        <div class="tab-content">
+          <!-- Known rule tab -->
+          <div class="tab-pane fade show active" id="tabKnown">
+            <div id="ruleList" class="list-group list-group-flush"></div>
+          </div>
+          <!-- Custom tab -->
+          <div class="tab-pane fade" id="tabCustom">
+            <div class="mb-2">
+              <label class="form-label">Title</label>
+              <input type="text" class="form-control form-control-sm" id="issueTitle" />
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Message</label>
+              <textarea class="form-control form-control-sm" id="issueMessage" rows="2"></textarea>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Severity</label>
+              <select class="form-select form-select-sm" id="issueSeverity">
+                <option value="critical">Critical</option>
+                <option value="high" selected>High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Affected Teams</label>
+              <input type="text" class="form-control form-control-sm" id="issueTeams" />
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Remediation Action</label>
+              <textarea class="form-control form-control-sm" id="issueRemediation" rows="2"></textarea>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Remediation System</label>
+              <input type="text" class="form-control form-control-sm" id="issueSystem" />
+            </div>
+            <button class="btn btn-warning w-100" id="btnSubmitCustomIssue">Submit Custom Issue</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Benchmark Modal -->
+<div class="modal fade" id="benchmarkModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title"><i class="bi bi-sliders me-1"></i> Set Benchmark Contribution Margin</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small">
+          The benchmark margin represents expected contribution under normal operating conditions,
+          calculated as product revenue minus feedstock cost minus operating expenses.
+        </p>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Benchmark Margin ($/bbl)</label>
+          <input type="number" class="form-control" id="benchmarkInput" value="10.50" step="0.50" min="0" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Quick Presets</label>
+          <div class="d-flex gap-2 flex-wrap">
+            <button class="btn btn-sm btn-outline-secondary" onclick="setBenchmarkPreset(8.00)">Heavy Crude ($8.00)</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="setBenchmarkPreset(10.50)">Light Crude ($10.50)</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="setBenchmarkPreset(12.00)">Premium Blend ($12.00)</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="setBenchmarkPreset(15.00)">High-Value ($15.00)</button>
+          </div>
+        </div>
+        <div class="card bg-light mb-3">
+          <div class="card-body py-2 px-3 small">
+            <div class="fw-semibold mb-1">Margin Components (reference)</div>
+            <div class="d-flex justify-content-between"><span>Product Revenue</span><span class="text-success">+$65.00/bbl</span></div>
+            <div class="d-flex justify-content-between"><span>Crude / Feedstock Cost</span><span class="text-danger">-$52.00/bbl</span></div>
+            <div class="d-flex justify-content-between"><span>Operating Cost</span><span class="text-danger">-$2.50/bbl</span></div>
+            <hr class="my-1">
+            <div class="d-flex justify-content-between fw-bold"><span>Net Margin</span><span id="refNetMargin">$10.50/bbl</span></div>
+          </div>
+        </div>
+        <button class="btn btn-primary w-100" id="btnSaveBenchmark">
+          <i class="bi bi-check-lg"></i> Save Benchmark
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Upset Simulation Modal -->
+<div class="modal fade" id="upsetModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title"><i class="bi bi-lightning-fill me-1"></i> Simulate FCCU Upset</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <h6>Scenario: Reactor Temperature Excursion</h6>
+        <p class="text-muted small">
+          This simulation triggers a reactor temperature excursion event that impacts multiple
+          operational areas of the FCCU, causing a significant drop in contribution margin.
+        </p>
+        <div class="alert alert-warning small mb-3">
+          <div class="fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-1"></i> Expected Margin Impact</div>
+          <div class="d-flex justify-content-between mb-1">
+            <span><span class="badge bg-danger">CRITICAL</span> Reactor Temperature Excursion</span>
+            <span class="text-danger fw-bold">-$3.50/bbl</span>
+          </div>
+          <div class="d-flex justify-content-between mb-1">
+            <span><span class="badge bg-warning text-dark">HIGH</span> Feed Rate Reduction Required</span>
+            <span class="text-danger fw-bold">-$2.00/bbl</span>
+          </div>
+          <div class="d-flex justify-content-between mb-1">
+            <span><span class="badge bg-info text-dark">MEDIUM</span> Off-Spec Product Quality</span>
+            <span class="text-danger fw-bold">-$1.00/bbl</span>
+          </div>
+          <hr class="my-2">
+          <div class="d-flex justify-content-between fw-bold">
+            <span>Total Margin Impact</span>
+            <span class="text-danger">-$6.50/bbl</span>
+          </div>
+        </div>
+        <p class="small text-muted">
+          After triggering the upset, navigate to the blocked step in the workflow,
+          investigate each alarm, and resolve them to recover the contribution margin.
+        </p>
+        <button class="btn btn-danger w-100" id="btnRunSimulation">
+          <i class="bi bi-lightning-fill"></i> Run Simulation
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Supervisor Action Modal -->
+<div class="modal fade" id="supervisorModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white" id="supModalHeader">
+        <h5 class="modal-title"><i class="bi bi-shield-check me-1" id="supModalActionIcon"></i> <span id="supModalActionLabel">Supervisor Approval</span></h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <div class="fw-semibold" id="supModalAlarmTitle"></div>
+          <div class="text-muted small" id="supModalStepName"></div>
+          <span class="severity-badge mt-1" id="supModalSeverity"></span>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Supervisor Note (optional)</label>
+          <textarea class="form-control" id="supervisorNote" rows="3"
+                    placeholder="Add a note explaining the decision..."></textarea>
+        </div>
+        <p class="small text-muted">
+          <strong>Approve:</strong> resolves the alarm and unblocks the step so the workflow can proceed.<br>
+          <strong>Reject:</strong> keeps the alarm active and requires the team to take corrective action.
+        </p>
+        <button class="btn btn-success w-100" id="btnSupervisorSubmit">
+          Approve &amp; Resolve
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Escalation Config Modal -->
+<div class="modal fade" id="escalationConfigModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-warning text-dark">
+        <h5 class="modal-title"><i class="bi bi-stopwatch me-1"></i> Escalation Timer Configuration</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small">
+          Configure how long each alarm severity level waits before escalating to a supervisor
+          for approval or rejection. When the timer expires, the alarm is automatically escalated.
+        </p>
+        <div id="escConfigList"></div>
+        <button class="btn btn-warning w-100 mt-3" id="btnSaveEscConfig">
+          <i class="bi bi-check-lg"></i> Save Configuration
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+<script src="/js/gantt.js"></script>
+<script src="/js/workflow.js"></script>
+<script src="/js/alarms.js"></script>
+<script src="/js/margin.js"></script>
+<script src="/js/escalation.js"></script>
+<script src="/js/weather.js"></script>
+<script>
+  document.getElementById('ganttCollapse').addEventListener('shown.bs.collapse', () => {
+    document.getElementById('ganttChevron').className = 'bi bi-chevron-up';
+  });
+  document.getElementById('ganttCollapse').addEventListener('hidden.bs.collapse', () => {
+    document.getElementById('ganttChevron').className = 'bi bi-chevron-down';
+  });
+</script>
+</body>
+</html>

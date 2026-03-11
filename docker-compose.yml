@@ -1,0 +1,13 @@
+services:
+  fccu-workflow:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - fccu-data:/app/data
+    environment:
+      - FCCU_DB_PATH=/app/data/fccu_workflow.db
+    restart: unless-stopped
+
+volumes:
+  fccu-data:
